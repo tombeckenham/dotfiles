@@ -188,13 +188,13 @@ if [[ ! -d /Applications/Ghostty.app ]]; then
   install_dmg_app "$ghostty_url" Ghostty
 fi
 
-if [[ ! -d /Applications/Cursor.app ]]; then
+if [[ ! -d "/Applications/Grok Build.app" ]]; then
   case "$(uname -m)" in
     arm64) cursor_platform="darwin-arm64" ;;
     x86_64) cursor_platform="darwin-x64" ;;
   esac
   cursor_url="$(curl -fsSL "https://cursor.com/api/download?platform=${cursor_platform}&releaseTrack=stable" | /usr/bin/python3 -c 'import json,sys; print(json.load(sys.stdin)["downloadUrl"])')"
-  install_dmg_app "$cursor_url" Cursor
+  install_dmg_app "$cursor_url" "Grok Build"
 fi
 
 if [[ ! -d /Applications/OrbStack.app ]]; then
