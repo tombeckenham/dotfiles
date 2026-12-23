@@ -7,7 +7,7 @@ echo "==> Bootstrapping from $DOTFILES_DIR"
 
 # CLI installers below drop binaries here; .zshrc isn't loaded in this script,
 # so without this every re-run would reinstall them.
-export PATH="$HOME/.local/bin:$HOME/Library/Application Support/fnm:$HOME/Library/pnpm:$HOME/.bun/bin:$HOME/.opencode/bin:$HOME/.grok/bin:$HOME/.pyenv/bin:/opt/homebrew/bin:$PATH"
+export PATH="$HOME/.local/bin:$HOME/Library/Application Support/fnm:$HOME/Library/pnpm/bin:$HOME/Library/pnpm:$HOME/.bun/bin:$HOME/.opencode/bin:$HOME/.grok/bin:$HOME/.pyenv/bin:/opt/homebrew/bin:$PATH"
 mkdir -p "$HOME/.local/bin"
 
 # macOS CPU name used by GitHub release assets (arm64 or amd64).
@@ -103,7 +103,7 @@ if [[ ! -x "$HOME/Library/pnpm/pnpm" && ! -x "$HOME/Library/pnpm/bin/pnpm" ]]; t
     bashrc_backup="$(mktemp)"
     cp "$HOME/.bashrc" "$bashrc_backup"
   fi
-  curl -fsSL https://get.pnpm.io/install.sh | env PNPM_HOME="$PNPM_HOME" SHELL=/bin/bash sh -
+  curl -fsSL https://get.pnpm.io | env PNPM_HOME="$PNPM_HOME" SHELL=/bin/bash sh -
   if [[ -n "$bashrc_backup" ]]; then
     mv "$bashrc_backup" "$HOME/.bashrc"
   else

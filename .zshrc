@@ -4,6 +4,7 @@ path=(
   $HOME/.local/bin
   "$HOME/Library/Application Support/fnm"
   $HOME/.pyenv/bin
+  $HOME/Library/pnpm/bin
   $HOME/Library/pnpm
   $HOME/.bun/bin
   /opt/homebrew/bin
