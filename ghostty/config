@@ -1,0 +1,14 @@
+# Ghostty config (symlinked to ~/.config/ghostty/config by bootstrap.sh).
+
+# Let herdr own tabs: pass cmd+t and cmd+1..9 through instead of using
+# Ghostty's own tabs. herdr binds them in herdr/config.toml.
+keybind = super+t=unbind
+keybind = super+1=unbind
+keybind = super+2=unbind
+keybind = super+3=unbind
+keybind = super+4=unbind
+keybind = super+5=unbind
+keybind = super+6=unbind
+keybind = super+7=unbind
+keybind = super+8=unbind
+keybind = super+9=unbind
