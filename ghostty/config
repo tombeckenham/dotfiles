@@ -1,7 +1,8 @@
 # Ghostty config (symlinked to ~/.config/ghostty/config by bootstrap.sh).
 
 # Let herdr own tabs: pass cmd+t and cmd+1..9 through instead of using
-# Ghostty's own tabs. herdr binds them in herdr/config.toml.
+# Ghostty's own tabs. herdr binds them in herdr/config.toml. Ghostty binds
+# the digits twice (super+N and the physical key super+digit_N), so unbind both.
 keybind = super+t=unbind
 keybind = super+1=unbind
 keybind = super+2=unbind
@@ -12,3 +13,12 @@ keybind = super+6=unbind
 keybind = super+7=unbind
 keybind = super+8=unbind
 keybind = super+9=unbind
+keybind = super+digit_1=unbind
+keybind = super+digit_2=unbind
+keybind = super+digit_3=unbind
+keybind = super+digit_4=unbind
+keybind = super+digit_5=unbind
+keybind = super+digit_6=unbind
+keybind = super+digit_7=unbind
+keybind = super+digit_8=unbind
+keybind = super+digit_9=unbind
