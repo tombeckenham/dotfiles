@@ -84,3 +84,7 @@ case ":$PATH:" in
   *) export PATH="${PATH:+$PATH:}$HOME/.wonderful-code/terminal/bin" ;;
 esac
 # <<< Wonderful Code terminal: ~/.wonderful-code/terminal/bin <<<
+
+# TanStack Source CLI (src). Keep this exact line: the src installer looks for
+# it and appends a copy when it is missing.
+export PATH="$HOME/.source/bin:$PATH"

@@ -7,7 +7,7 @@ echo "==> Bootstrapping from $DOTFILES_DIR"
 
 # CLI installers below drop binaries here; .zshrc isn't loaded in this script,
 # so without this every re-run would reinstall them.
-export PATH="$HOME/.local/bin:$HOME/Library/Application Support/fnm:$HOME/Library/pnpm/bin:$HOME/Library/pnpm:$HOME/.bun/bin:$HOME/.opencode/bin:$HOME/.grok/bin:$HOME/.pyenv/bin:/opt/homebrew/bin:$PATH"
+export PATH="$HOME/.local/bin:$HOME/Library/Application Support/fnm:$HOME/Library/pnpm/bin:$HOME/Library/pnpm:$HOME/.bun/bin:$HOME/.opencode/bin:$HOME/.grok/bin:$HOME/.source/bin:$HOME/.pyenv/bin:/opt/homebrew/bin:$PATH"
 mkdir -p "$HOME/.local/bin"
 
 # macOS CPU name used by GitHub release assets (arm64 or amd64).
@@ -405,6 +405,20 @@ if ! command -v grok &>/dev/null; then
   echo "==> Installing Grok Build CLI..."
   curl -fsSL https://x.ai/cli/install.sh | bash
 fi
+
+# 14b. TanStack Source CLI (src). Needs Node 22+, installed in step 9.
+# The installer appends its PATH line to ~/.zshrc unless it is already there;
+# .zshrc in this repo carries that exact line.
+if ! command -v src &>/dev/null; then
+  echo "==> Installing TanStack Source CLI..."
+  curl -fsSL https://source.tanstack.com/install | sh
+  export PATH="$HOME/.source/bin:$PATH"
+fi
+if ! src auth status &>/dev/null; then
+  echo "==> Authenticating with TanStack Source..."
+  src auth login
+fi
+src auth setup-git
 
 # 15. herdr-reviewr (PR review split used by ghipr/ghwtprv)
 if command -v herdr &>/dev/null; then
