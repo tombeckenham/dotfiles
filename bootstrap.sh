@@ -197,6 +197,15 @@ if [[ ! -d "/Applications/Grok Build.app" ]]; then
   install_dmg_app "$cursor_url" "Grok Build"
 fi
 
+if [[ ! -d /Applications/Tailscale.app ]]; then
+  echo "==> Installing Tailscale..."
+  # Standalone build from Tailscale's own package server, not the App Store.
+  tmp="$(mktemp -d)"
+  curl -fL --retry 3 --output "$tmp/tailscale.pkg" https://pkgs.tailscale.com/stable/Tailscale-latest-macos.pkg
+  sudo installer -pkg "$tmp/tailscale.pkg" -target /
+  rm -rf "$tmp"
+fi
+
 if [[ ! -d /Applications/OrbStack.app ]]; then
   install_dmg_app "https://orbstack.dev/download/stable/latest/${arch}" OrbStack
 fi
@@ -436,6 +445,18 @@ echo "==> Configuring power management..."
 sudo pmset -a sleep 0 disksleep 0
 sudo pmset -a displaysleep 5
 sudo pmset -a autorestart 1
+
+# 18b. Remote access: SSH over Tailscale (herdr --remote, hsplt --remote)
+echo "==> Enabling Remote Login (SSH)..."
+if ! sudo systemsetup -getremotelogin 2>/dev/null | grep -q ': On'; then
+  sudo systemsetup -f -setremotelogin on 2>/dev/null \
+    || echo "    WARNING: couldn't enable Remote Login. Turn it on in System Settings > General > Sharing (or give Terminal Full Disk Access and re-run)."
+fi
+ts_cli="/Applications/Tailscale.app/Contents/MacOS/Tailscale"
+if [[ -x "$ts_cli" ]] && ! "$ts_cli" status &>/dev/null; then
+  echo "    Tailscale is installed but not logged in. Opening it; sign in from the menu bar."
+  open -a Tailscale
+fi
 
 # 19. Install lefthook for pre-commit secret scanning
 echo "==> Installing lefthook hooks..."

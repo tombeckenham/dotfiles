@@ -59,11 +59,6 @@ fi
 # Source all function files
 for f in ~/.zsh_functions/*.zsh; source $f
 
-# >>> grok installer >>>
-export PATH="$HOME/.grok/bin:$PATH"
-fpath=(~/.grok/completions/zsh $fpath)
-autoload -Uz compinit && compinit -C
-# <<< grok installer <<<
 
 
 # herdr --remote uses the client's keys by default and drops [[keys.command]]
@@ -75,3 +70,16 @@ herdr() {
     command herdr "$@"
   fi
 }
+
+# >>> grok installer >>>
+export PATH="$HOME/.grok/bin:$PATH"
+fpath=(~/.grok/completions/zsh $fpath)
+autoload -Uz compinit && compinit -C
+# <<< grok installer <<<
+
+# >>> Wonderful Code terminal: ~/.wonderful-code/terminal/bin >>>
+case ":$PATH:" in
+  *":$HOME/.wonderful-code/terminal/bin:"*) ;;
+  *) export PATH="${PATH:+$PATH:}$HOME/.wonderful-code/terminal/bin" ;;
+esac
+# <<< Wonderful Code terminal: ~/.wonderful-code/terminal/bin <<<
