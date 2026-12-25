@@ -76,6 +76,17 @@ ghis() {
       | jq -s 'map({(.number|tostring): .}) | add // {}')
     issues=$(printf '%s\n' "$issues" | jq --argjson d "${details:-{\}}" \
       'map(. + ($d[.number|tostring] // {}))')
+    # A pull request from GitHub names the issue by its GitHub number, which
+    # can differ here, so src does not link it. Ask GitHub which issues have one.
+    local gh_repo gh_linked
+    gh_repo=$(src github-sync status 2>/dev/null | awk '$1 == "github:" { print $2 }')
+    if [[ -n "$gh_repo" ]]; then
+      if gh_linked=$(gh issue list -R "$gh_repo" --state open --limit 1000 --search "linked:pr" --json title 2>&1); then
+        issues=$(_ghis_drop_gh_linked "$issues" "$gh_linked")
+      else
+        echo "gh issue list failed, GitHub pull requests not checked: $gh_linked" >&2
+      fi
+    fi
   fi
 
   local -a rows=()
@@ -214,11 +225,17 @@ _ghis_list_args() {
 _ghis_select() {
   jq -r '
     .[]
-    | select((.closedByPullRequestsReferences // []) | length == 0)
+    | select((.closedByPullRequestsReferences // []) | map(select(.state != "CLOSED")) | length == 0)
     | [ .number, .title, .url,
         (if ((.body // "") | test("\\S")) then "yes" else "no" end) ]
     | @tsv
   ' <<< "$1"
+}
+
+# Drop the issues ($1) whose title matches a GitHub issue with a pull request ($2).
+# ponytail: matches by title, since src does not give an issue's GitHub number.
+_ghis_drop_gh_linked() {
+  jq --argjson linked "$2" '($linked | map(.title)) as $t | map(select(.title as $x | $t | index($x) | not))' <<< "$1"
 }
 
 _ghis_help() {

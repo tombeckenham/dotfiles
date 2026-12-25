@@ -21,6 +21,11 @@ got=$(_ghis_select "$issues")
 [[ "$got" == *2$'\t'"ready"$'\t'*"yes"* ]] || fail kept-ready
 [[ "$got" == *3$'\t'"empty"$'\t'*"no"* ]] || fail empty-flag
 
+closed='[{"number":7,"title":"closed pr","url":"u","body":"b","closedByPullRequestsReferences":[{"number":8,"state":"CLOSED"}]}]'
+[[ "$(_ghis_select "$closed")" == 7$'\t'* ]] || fail closed-pr-kept
+got=$(_ghis_select "$(_ghis_drop_gh_linked "$issues" '[{"title":"ready"}]')")
+[[ "$got" != *"ready"* && "$got" == *"empty"* ]] || fail gh-linked-dropped
+
 args=$(_ghis_list_args false)
 [[ "$args" == *"--assignee"$'\n'"@me"* ]] || fail assignee
 args=$(_ghis_list_args true)
