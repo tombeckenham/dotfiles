@@ -2,7 +2,7 @@
 # Usage: ghiprs [--dry-run] [--max N] [--all]
 #
 # From the repo root Herdr space. Skips a PR when its review workspace is
-# still open. Otherwise reopens the worktree if it is on disk, or creates
+# still open, and skips drafts. Otherwise reopens the worktree if it is on disk, or creates
 # one, and starts a review agent. Does not focus those spaces.
 # --all lists every open PR in the repo, not only ones assigned to you.
 ghiprs() {
@@ -69,6 +69,8 @@ ghiprs() {
     return 1
   }
 
+  prs=$(_ghiprs_drop_drafts "$prs")
+
   # src pr list has no headRefName, so read it per PR, 8 at a time.
   if [[ "$(_ghsb_forge)" == src ]]; then
     local refs
@@ -79,10 +81,10 @@ ghiprs() {
       'map(.headRefName = ($refs[.number|tostring] // ""))')
   fi
 
-  local scope="Assigned open PRs" none="No open PRs assigned to you in this repo."
+  local scope="Assigned open PRs" none="No open PRs assigned to you in this repo that are ready for review."
   if $all; then
     scope="Open PRs"
-    none="No open PRs in this repo."
+    none="No open PRs in this repo that are ready for review."
   fi
 
   local count
@@ -191,13 +193,17 @@ _ghiprs_list_args() {
   printf '%s\n' "${args[@]}"
 }
 
+_ghiprs_drop_drafts() {
+  jq 'map(select(.isDraft | not))' <<< "$1"
+}
+
 _ghiprs_help() {
   cat <<'EOF'
 ghiprs — review open PRs whose Herdr workspace is closed
 
 Run from the repo root Herdr space. Lists open PRs assigned to you.
---all lists every open PR in the repo. Skips one whose review workspace
-is still open, and starts the rest lowest number first. The default
+--all lists every open PR in the repo. Skips drafts and any PR whose review
+workspace is still open, and starts the rest lowest number first. The default
 batch is 5. Run it again for the next batch. Each start is
 ghipr --no-focus. Does not steal this pane's focus.
 

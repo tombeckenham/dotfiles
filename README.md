@@ -123,7 +123,7 @@ Source: `functions/ghipr.zsh`.
 
 ### `ghiprs` — review every assigned PR whose workspace is closed
 
-From the repo root Herdr space. For each open PR assigned to you whose Herdr workspace is not open, runs `ghipr --no-focus` (worktree + herdr-reviewr + review agent). Starts the lowest PR numbers first, five at a time. This pane stays on the repo root.
+From the repo root Herdr space. For each open PR assigned to you that is not a draft and whose Herdr workspace is not open, runs `ghipr --no-focus` (worktree + herdr-reviewr + review agent). Starts the lowest PR numbers first, five at a time. This pane stays on the repo root.
 
 ```sh
 ghiprs            # start the 5 oldest assigned to you

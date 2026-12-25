@@ -21,11 +21,12 @@ zsh "$RUN" ghiprs [--dry-run] [--max N] [--all]
 2. Show them the start/skip lists
 3. Run `ghiprs` (no flag) to start. Do not wrap it in a background shell — `ghipr --no-focus` already starts each agent without stealing this pane.
 
-Do not write your own `gh pr list` + loop of `ghipr`. `ghiprs` skips a PR only when its Herdr workspace is still open. It starts the lowest numbers first and stops after 5 unless `--max` says otherwise. Run it again for the next batch. `--all` lists every open PR in the repo. The default is still `--assignee @me`.
+Do not write your own `gh pr list` + loop of `ghipr`. `ghiprs` skips drafts, and skips a PR when its Herdr workspace is still open. It starts the lowest numbers first and stops after 5 unless `--max` says otherwise. Run it again for the next batch. `--all` lists every open PR in the repo. The default is still `--assignee @me`.
 
 ## What it does
 
 - `gh pr list --assignee @me --state open` in the current repo (`--all` drops `--assignee @me`)
+- Drop drafts (`isDraft`); they are not listed or counted
 - Skip: session `herdr_workspace` is in `herdr workspace list`, or the PR branch's worktree is already open in a live workspace
 - Start: `ghipr --no-focus <n>`. That reopens the worktree directory when it exists, and creates one when it does not
 - This pane stays on the repo root

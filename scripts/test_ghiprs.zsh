@@ -7,6 +7,9 @@ source "${0:A:h}/../functions/ghiprs.zsh"
 
 fail() { echo "FAIL $1"; exit 1 }
 
+got=$(_ghiprs_drop_drafts '[{"number":1,"isDraft":true},{"number":2,"isDraft":false}]' | jq -c 'map(.number)')
+[[ "$got" == "[2]" ]] || fail drop-drafts
+
 repo=$(mktemp -d)
 name=$(basename "$repo")
 git -C "$repo" init -q
