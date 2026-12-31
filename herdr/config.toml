@@ -18,6 +18,3 @@ key = "cmd+r"
 type = "plugin_action"
 command = "persiyanov.reviewr.toggle"
 description = "toggle reviewr"
-
-[ui.sound]
-enabled = false
