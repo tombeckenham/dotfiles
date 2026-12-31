@@ -161,7 +161,7 @@ ghi() {
   ai_prompt=$(_ghsb_implement_prompt "$issue_number" "$issue_repo" "$branch_name" "$session_id" "$ai_tool" "$want_video" "$want_review")
   local -a launch_flags=()
   $no_focus && launch_flags+=(--no-focus)
-  _ghsb_launch_in_current_space "ghi-${issue_number}" "$worktree_path" "$ai_tool" "$ai_prompt" "$session_id" "${launch_flags[@]}"
+  _ghsb_launch_in_current_space "ghi-${issue_number}" "$worktree_path" "$ai_tool" "$ai_prompt" "$session_id" "${launch_flags[@]}" || return 1
   echo "When done: push + PR. Optional: ghsb finish [--video] [--review-fix] $session_id"
 }
 

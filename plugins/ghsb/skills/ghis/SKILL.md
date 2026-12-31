@@ -1,7 +1,7 @@
 ---
 name: ghis
 description: Start an implement agent for open GitHub issues (or TanStack Source issues, with sris) assigned to the user that have no linked pull request and whose Herdr workspace is not already open. Starts the lowest issue numbers first, five by default. Pass --all to include issues not assigned to the user. Use when the user runs /ghis, or says "start all my issues", "issues without PRs", "ghi everything assigned to me", "ghis --all".
-compatibility: Requires Herdr pane (HERDR_PANE_ID), gh (src on TanStack Source), git, and ~/.zsh_functions from tombeckenham/dotfiles.
+compatibility: Requires a Herdr pane (HERDR_PANE_ID) or the Herdr app (herdr-app), gh (src on TanStack Source), git, and ~/.zsh_functions from tombeckenham/dotfiles.
 ---
 
 # ghis
@@ -10,7 +10,7 @@ Fan-out of `ghi --no-focus -i N` for this repo.
 
 ## Invoke
 
-If `HERDR_PANE_ID` is unset, stop and tell the user to run this from a Herdr pane (repo root of the repo to work in).
+If `HERDR_PANE_ID` is unset and `herdr-app ls` fails, stop and tell the user to open the Herdr app or run this from a Herdr pane (repo root of the repo to work in).
 
 ```bash
 RUN="${CLAUDE_PLUGIN_ROOT:-$HOME/code/dotfiles/plugins/ghsb}/scripts/run"

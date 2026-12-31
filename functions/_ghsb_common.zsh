@@ -258,6 +258,107 @@ _ghsb_herdr_worktrees_root() {
 
 typeset -gA GHSB_HERDR_WT
 
+# --- Herdr app (herdr-app + hc) ---------------------------------------------
+# The app is a separate program from the herdr TUI and shares no agents with
+# it, and both can run at once, so the terminal decides: a TUI pane sets
+# HERDR_PANE_ID (also when the TUI runs inside an app terminal), an app terminal
+# sets HC_TERMINAL_ID. In any other terminal _ghsb_require_herdr_pane sets
+# GHSB_USE_APP when the app's window answers.
+_ghsb_in_app() {
+  [[ -z "${HERDR_PANE_ID:-}" && -n "${HC_TERMINAL_ID:-}${GHSB_USE_APP:-}" ]]
+}
+
+# Usage: _ghsb_app_do <command> <json args>. Prints the reply.
+_ghsb_app_do() {
+  local out
+  out=$(herdr-app do "$1" "$2" 2>&1) || {
+    echo "herdr-app $1 failed: $out" >&2
+    return 1
+  }
+  printf '%s\n' "$out"
+}
+
+# Same JSON shape as `herdr worktree list`. open_workspace_id is the space
+# whose folder is the checkout.
+_ghsb_app_wt_list() {
+  local spaces
+  spaces=$(herdr-app ls 2>/dev/null) || spaces='{"spaces":[]}'
+  git -C "$1" worktree list --porcelain 2>/dev/null | jq -Rs --argjson s "$spaces" '
+    {result: {worktrees: [
+      split("\n\n") | map(select(test("\\S"))) | to_entries[]
+      | (.value | split("\n")) as $l
+      | ($l | map(select(startswith("worktree ")))[0] | ltrimstr("worktree ")) as $p
+      | {
+          path: $p,
+          branch: ($l | map(select(startswith("branch refs/heads/")))[0] // "" | ltrimstr("branch refs/heads/")),
+          is_linked_worktree: (.key > 0),
+          open_workspace_id: ([$s.spaces[] | select(.machine == null and .folder == $p) | .id][0])
+        }
+    ]}}'
+}
+
+# `herdr workspace list`, or the app's spaces in the same JSON shape.
+_ghsb_workspace_list() {
+  if _ghsb_in_app; then
+    herdr-app ls | jq '{result: {workspaces: [.spaces[] | {workspace_id: .id}]}}'
+  else
+    herdr workspace list
+  fi
+}
+
+# JSON argv that runs <ai_tool> with <prompt>, then leaves a shell. The
+# interactive login shell gives the agent the same PATH (fnm, bun) as a tab.
+_ghsb_app_agent_argv() {
+  local ai_tool="$1" prompt="$2"
+  local -a cmd=("$ai_tool" ${=$(_ghsb_ai_flags "$ai_tool")})
+  [[ "$ai_tool" == opencode ]] && cmd+=(--prompt)
+  jq -nc '$ARGS.positional' --args -- \
+    /bin/zsh -lic '"$@"; exec /bin/zsh -l' zsh "${cmd[@]}" "$prompt"
+}
+
+# Open <worktree> as a space, or add a tab to the space it already has.
+# argv JSON may be "null" for a plain shell. Sets GHSB_CHECKOUT[herdr_workspace].
+# Usage: _ghsb_app_open <label> <worktree> <argv json> <focus true|false>
+_ghsb_app_open() {
+  # :A since git lists real paths, and spaces are matched to checkouts by path
+  local label="$1" worktree="${2:A}" argv="$3" focus="$4"
+  local ws="${GHSB_CHECKOUT[herdr_workspace]:-}" cmd=space.new args out term
+  [[ -n "$ws" ]] && cmd=tab.new
+  args=$(jq -nc --arg name "$label" --arg folder "$worktree" --arg ws "$ws" \
+    --argjson argv "$argv" --argjson focus "$focus" '
+    {folder: $folder, focus: $focus}
+    + (if $ws == "" then {name: $name} else {space: $ws, name: "agent"} end)
+    + (if $argv == null then {} else {argv: $argv} end)')
+  out=$(_ghsb_app_do "$cmd" "$args") || return 1
+  [[ -n "$ws" ]] && return 0
+  term=$(printf '%s\n' "$out" | jq -r '.terminal // empty')
+  GHSB_CHECKOUT[herdr_workspace]=$(herdr-app ls | jq -r --arg t "$term" '
+    [.spaces[] | select(any(.tabs[].terminals[]; .terminal == $t)) | .id][0] // empty')
+}
+
+# App version of _ghsb_launch_in_current_space. The session keeps herdr_pane
+# and herdr_agent empty: ghsb would pass them to the TUI's herdr CLI.
+# Usage: _ghsb_app_launch <label> <worktree> <ai_tool> <prompt> <session_id> <focus true|false>
+_ghsb_app_launch() {
+  local label="$1" worktree="$2" ai_tool="$3" prompt="$4" session_id="$5" focus="$6"
+  local ws="${GHSB_CHECKOUT[herdr_workspace]:-}" agent=""
+  if [[ -n "$ws" ]]; then
+    agent=$(herdr-app ls | jq -r --arg ws "$ws" '
+      [.spaces[] | select(.id == $ws) | .tabs[].terminals[]
+       | select(.app != null and .status != null) | .terminal][0] // empty')
+  fi
+  if [[ -n "$agent" ]]; then
+    echo "Space already has agent $agent; sending the prompt there."
+    hc send "$agent" "$prompt" >/dev/null || return 1
+    $focus && _ghsb_app_do agent.focus "$(jq -nc --arg t "$agent" '{terminal: $t}')" >/dev/null
+  else
+    [[ "$ai_tool" == claude ]] && _ghsb_claude_trust_worktree "$worktree"
+    _ghsb_app_open "$label" "$worktree" "$(_ghsb_app_agent_argv "$ai_tool" "$prompt")" "$focus" || return 1
+    echo "Started ${ai_tool} in space ${label}."
+  fi
+  _ghsb_session_set "$session_id" "herdr_workspace" "${GHSB_CHECKOUT[herdr_workspace]:-}"
+}
+
 _ghsb_herdr_wt_parse() {
   local json="$1"
   GHSB_HERDR_WT[workspace_id]=$(printf '%s\n' "$json" | jq -r \
@@ -278,11 +379,16 @@ _ghsb_herdr_wt_from_open_id() {
   local ws="$1" wt_path="$2"
   GHSB_HERDR_WT[workspace_id]="$ws"
   GHSB_HERDR_WT[path]="$wt_path"
+  _ghsb_in_app && return 0
   GHSB_HERDR_WT[pane_id]=$(herdr pane list --workspace "$ws" 2>/dev/null \
     | jq -r '.result.panes[0].pane_id // empty')
 }
 
 _ghsb_herdr_wt_list() {
+  if _ghsb_in_app; then
+    _ghsb_app_wt_list "$1"
+    return $?
+  fi
   command -v herdr >/dev/null 2>&1 || return 1
   herdr worktree list --cwd "$1" 2>/dev/null
 }
@@ -357,6 +463,12 @@ _ghsb_herdr_wt_find_issue() {
 _ghsb_herdr_wt_register_path() {
   local repo_root="$1" wt_path="$2" label="$3"
   GHSB_HERDR_WT[path]="$wt_path"
+  if _ghsb_in_app; then
+    # The space is made at launch, with the agent as its first terminal.
+    GHSB_HERDR_WT[workspace_id]=$(_ghsb_app_wt_list "$repo_root" | jq -r --arg p "$wt_path" '
+      [.result.worktrees[] | select(.path == $p) | .open_workspace_id][0] // empty')
+    return 0
+  fi
   command -v herdr >/dev/null 2>&1 || return 0
   herdr workspace list >/dev/null 2>&1 || return 0
   local listing ws out
@@ -441,7 +553,7 @@ _ghsb_herdr_wt_ensure_branch() {
   fi
 
   local herdr_up=0
-  if command -v herdr >/dev/null 2>&1 && herdr workspace list >/dev/null 2>&1; then
+  if ! _ghsb_in_app && command -v herdr >/dev/null 2>&1 && herdr workspace list >/dev/null 2>&1; then
     herdr_up=1
   fi
 
@@ -486,6 +598,7 @@ _ghsb_herdr_wt_rename_open() {
   local label="$1"
   local ws="${GHSB_HERDR_WT[workspace_id]:-}"
   [[ -n "$label" && -n "$ws" ]] || return 0
+  _ghsb_in_app && return 0
   command -v herdr >/dev/null 2>&1 || return 0
   herdr workspace rename "$ws" "$label" >/dev/null 2>&1 || true
 }
@@ -1580,13 +1693,23 @@ ${relevance}
 ${extra}"
 }
 
-# Require a live Herdr pane (HERDR_PANE_ID + HERDR_WORKSPACE_ID).
+# Require a live Herdr pane (HERDR_PANE_ID + HERDR_WORKSPACE_ID), or a
+# running Herdr app window.
 # Usage: _ghsb_require_herdr_pane <cmd>
 _ghsb_require_herdr_pane() {
   local cmd="${1:-ghi}"
+  typeset -g GHSB_USE_APP=""
+  if [[ -z "${HERDR_PANE_ID:-}" ]] && herdr-app ls >/dev/null 2>&1; then
+    GHSB_USE_APP=1
+    return 0
+  fi
+  if _ghsb_in_app; then
+    echo "${cmd}: no answer from the Herdr app window. Open it with: herdr-app"
+    return 1
+  fi
   if [[ -z "${HERDR_PANE_ID:-}" || -z "${HERDR_WORKSPACE_ID:-}" ]]; then
-    echo "${cmd} must be run from inside a Herdr pane (e.g. the repo root space)."
-    echo "  1. herdr"
+    echo "${cmd} needs a Herdr pane (e.g. the repo root space) or the Herdr app."
+    echo "  1. herdr   (or herdr-app)"
     echo "  2. ${cmd} …"
     return 1
   fi
@@ -1622,6 +1745,15 @@ _ghsb_focus_worktree_if_other() {
   local wt_ws="${GHSB_CHECKOUT[herdr_workspace]:-}"
   local here="${HERDR_WORKSPACE_ID:-}"
   local label="${1:-}"
+  if _ghsb_in_app; then
+    if [[ -n "$wt_ws" ]]; then
+      _ghsb_app_do space.select "$(jq -nc --arg id "$wt_ws" '{id: $id}')" >/dev/null || return 1
+    else
+      _ghsb_app_open "$label" "${GHSB_CHECKOUT[worktree]}" null true || return 1
+    fi
+    echo "Switched to worktree ${label:-$wt_ws}"
+    return 0
+  fi
   [[ -n "$wt_ws" && "$wt_ws" != "$here" ]] || return 1
   [[ -n "$label" ]] && herdr workspace rename "$wt_ws" "$label" >/dev/null 2>&1 || true
   herdr workspace focus "$wt_ws" >/dev/null 2>&1 || {
@@ -1879,6 +2011,13 @@ _ghsb_launch_in_current_space() {
     [[ "$_flag" == "--review" ]] && as_review=true
     [[ "$_flag" == "--no-focus" ]] && skip_focus=true
   done
+
+  if _ghsb_in_app; then
+    local focus=true
+    $skip_focus && focus=false
+    _ghsb_app_launch "$(_ghsb_issue_space_label "$session_id")" "$worktree" "$ai_tool" "$prompt" "$session_id" "$focus"
+    return $?
+  fi
 
   local pane_id="${HERDR_PANE_ID:-}"
   local workspace_id="${HERDR_WORKSPACE_ID:-}"

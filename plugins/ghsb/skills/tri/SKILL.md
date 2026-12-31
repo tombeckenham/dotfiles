@@ -1,7 +1,7 @@
 ---
 name: tri
 description: Start Trello card work in Herdr (create or reuse a card, branch, worktree, agent). Use when the user wants to start a Trello card, run /tri, or says "tri this", "work on this card", "create a card and start an agent".
-compatibility: Requires Herdr pane (HERDR_PANE_ID), the Trello MCP, gh, git, jq, and ~/.zsh_functions from tombeckenham/dotfiles.
+compatibility: Requires a Herdr pane (HERDR_PANE_ID) or the Herdr app (herdr-app), the Trello MCP, gh, git, jq, and ~/.zsh_functions from tombeckenham/dotfiles.
 ---
 
 # tri
@@ -16,7 +16,7 @@ The agent that `tri` starts reads the card. If the description is empty, that ag
 RUN="${CLAUDE_PLUGIN_ROOT:-$HOME/code/dotfiles/plugins/ghsb}/scripts/run"
 ```
 
-If `HERDR_PANE_ID` is unset, stop and tell the user to run this from a Herdr pane (repo root space).
+If `HERDR_PANE_ID` is unset and `herdr-app ls` fails, stop and tell the user to open the Herdr app or run this from a Herdr pane (repo root space).
 
 If the Trello MCP is not signed in, stop. In Grok the user runs `/mcps`, selects `trello`, and presses `i`.
 

@@ -103,7 +103,7 @@ ghb() {
 
   local ai_prompt
   ai_prompt=$(_ghsb_branch_prompt "$branch_name" "$description")
-  _ghsb_launch_in_current_space "ghb-$(_ghsb_herdr_branch_slug "$branch_name")" "$worktree_path" "$ai_tool" "$ai_prompt" "$session_id"
+  _ghsb_launch_in_current_space "ghb-$(_ghsb_herdr_branch_slug "$branch_name")" "$worktree_path" "$ai_tool" "$ai_prompt" "$session_id" || return 1
   echo "When done: push + PR."
 }
 

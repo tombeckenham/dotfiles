@@ -42,7 +42,7 @@ ghis() {
 
   local repo_root listing live_ids wt_listing open_wts issues
   repo_root=$(_ghsb_repo_root) || return 1
-  listing=$(herdr workspace list 2>&1) || {
+  listing=$(_ghsb_workspace_list 2>&1) || {
     echo "herdr workspace list failed: $listing" >&2
     return 1
   }

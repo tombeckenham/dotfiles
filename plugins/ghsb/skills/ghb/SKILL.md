@@ -1,7 +1,7 @@
 ---
 name: ghb
 description: Start branch work in Herdr without filing a GitHub issue (srb on TanStack Source). Use when the user wants a branch-only worktree, run /ghb or /ghib or /ghi branch, or says "just a branch", "no issue", "ghb", "ghib", "start a branch for X".
-compatibility: Requires Herdr pane (HERDR_PANE_ID), gh (src on TanStack Source), git, and ~/.zsh_functions from tombeckenham/dotfiles.
+compatibility: Requires a Herdr pane (HERDR_PANE_ID) or the Herdr app (herdr-app), gh (src on TanStack Source), git, and ~/.zsh_functions from tombeckenham/dotfiles.
 ---
 
 # ghb
@@ -17,7 +17,7 @@ RUN="${CLAUDE_PLUGIN_ROOT:-$HOME/code/dotfiles/plugins/ghsb}/scripts/run"
 zsh "$RUN" ghb [flags] <branch-name-or-description>
 ```
 
-If `HERDR_PANE_ID` is unset, stop and tell the user to run this from a Herdr pane (repo root space).
+If `HERDR_PANE_ID` is unset and `herdr-app ls` fails, stop and tell the user to open the Herdr app or run this from a Herdr pane (repo root space).
 
 `ghb --help` for flags. Do not pass `--help` unless the user asked.
 
