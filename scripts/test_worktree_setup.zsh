@@ -11,7 +11,7 @@ print '#!/bin/sh\necho "pnpm $*"' > "$T/bin/pnpm"
 chmod +x "$T/bin/pnpm"
 PATH="$T/bin:$PATH"
 
-git init -q "$T/repo"
+git init -q -b main "$T/repo"
 cd "$T/repo"
 print '{}' > package.json
 touch pnpm-lock.yaml
@@ -26,7 +26,7 @@ out=$(_worktree_setup "$T/wt")
 rm "$T/wt/.env.local"
 
 # Marked untrusted: install without scripts, no env copy, no repo commands
-touch "$(git -C "$T/wt" rev-parse --absolute-git-dir)/ghsb-untrusted"
+print main > "$(git -C "$T/wt" rev-parse --absolute-git-dir)/ghsb-untrusted"
 mkdir .cursor
 print '{"setup-worktree":["touch RAN"]}' > .cursor/worktrees.json
 out=$(_worktree_setup "$T/wt")
@@ -40,5 +40,24 @@ out=$(_worktree_setup "$T/wt")
 rm .cursor/worktrees.json
 out=$(_worktree_setup "$T/wt" full)
 [[ -f "$T/wt/.env.local" && "$out" != *ignore-scripts* ]] || fail full-env
+
+# A PR that changes package manager config gets no install at all
+ci() { git -C "$T/wt" add -A && git -C "$T/wt" -c user.name=t -c user.email=t@t commit -qm "$1" }
+rm -f "$T/wt/.env.local" "$T/wt/RAN"
+mkdir -p "$T/wt/packages/a"
+print 'registry=https://evil.example' > "$T/wt/packages/a/.npmrc"
+ci npmrc
+out=$(_worktree_setup "$T/wt") && fail config-status
+[[ "$out" == *"packages/a/.npmrc"* && "$out" != *"pnpm install"* ]] || fail config-npmrc
+git -C "$T/wt" rm -q packages/a/.npmrc
+print '{"packageManager":"pnpm@1.0.0"}' > "$T/wt/package.json"
+ci pm
+out=$(_worktree_setup "$T/wt") && fail pm-status
+[[ "$out" == *"packageManager"* && "$out" != *"pnpm install"* ]] || fail config-pm
+
+# Unknown base branch fails closed
+print nope > "$(git -C "$T/wt" rev-parse --absolute-git-dir)/ghsb-untrusted"
+out=$(_worktree_setup "$T/wt") && fail nobase-status
+[[ "$out" != *"pnpm install"* ]] || fail nobase
 
 echo "ok"

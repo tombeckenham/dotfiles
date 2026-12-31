@@ -28,13 +28,31 @@ wtsetup() { _worktree_setup "${1:-$PWD}" full; }
 # Shared worktree setup helper — used by ghwt and wt.
 # Usage: _worktree_setup <worktree_path> [full]
 # A fork PR worktree carries a ghsb-untrusted marker in its git dir (outside the
-# checkout, so PR content cannot remove it). There, without `full`, this only
-# installs packages with --ignore-scripts: no .cursor/worktrees.json commands,
-# no env files, no local.db.
+# checkout, so PR content cannot remove it) holding the PR's base branch. There,
+# without `full`, this only installs packages with --ignore-scripts: no
+# .cursor/worktrees.json commands, no env files, no local.db. It installs
+# nothing when the PR changes the config that steers the install.
 _worktree_setup() {
   local worktree_path="$1"
-  if [[ "${2:-}" != full && -e "$(git -C "$worktree_path" rev-parse --absolute-git-dir)/ghsb-untrusted" ]]; then
+  local marker="$(git -C "$worktree_path" rev-parse --absolute-git-dir)/ghsb-untrusted"
+  if [[ "${2:-}" != full && -e "$marker" ]]; then
     echo "Untrusted worktree (fork PR): install only, no lifecycle scripts, no repo setup commands, no env files."
+    local base="$(<"$marker")" ref changed
+    ref="origin/$base"
+    git -C "$worktree_path" rev-parse --verify -q "$ref^{commit}" >/dev/null || ref="$base"
+    changed=$(git -C "$worktree_path" diff --name-only "$ref...HEAD" -- \
+      ':(glob)**/.npmrc' ':(glob)**/pnpm-workspace.yaml' ':(glob)**/bunfig.toml' \
+      ':(glob)**/.pnpmfile.cjs' ':(glob)**/.yarnrc.yml' 2>/dev/null) \
+      || changed="(could not compare with base branch '$base')"
+    [[ "$(git -C "$worktree_path" show "$ref:package.json" 2>/dev/null | jq -r '.packageManager // ""' 2>/dev/null)" \
+      == "$(jq -r '.packageManager // ""' "$worktree_path/package.json" 2>/dev/null)" ]] \
+      || changed+="${changed:+$'\n'}package.json (packageManager)"
+    if [[ -n "$changed" ]]; then
+      echo "Not installing: this PR changes package manager config:"
+      print -r -- "$changed" | sed 's/^/  /'
+      echo "Read those changes first. Full setup, once you trust the PR: wtsetup"
+      return 1
+    fi
     echo "Full setup, once you trust the PR: wtsetup"
     _worktree_install "$worktree_path" --ignore-scripts
     return
