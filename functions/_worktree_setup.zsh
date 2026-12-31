@@ -41,19 +41,30 @@ _worktree_setup() {
     if [[ ! "$ref" =~ '^[0-9a-f]{40,64}$' ]]; then
       changed="(no base commit recorded for this worktree; run the PR checkout again)"
     else
-      # icase: macOS reads .NPMRC as .npmrc. The second diff catches a lockfile
-      # added or removed at the root, which switches the package manager.
+      # icase: macOS reads .NPMRC as .npmrc. --no-renames: a lockfile renamed to
+      # another package manager's must show as a delete plus an add. The last
+      # diff lists non-ASCII paths, which the filesystem may fold to a name above.
+      # ponytail: a denylist of known install inputs, so not complete. The
+      # agent's scan and the user's wtsetup decision are the real controls.
+      local -a d=(git -C "$worktree_path" -c core.quotepath=false diff --no-renames --name-only)
       changed=$({
-        git -C "$worktree_path" diff --name-only "$ref...HEAD" -- \
+        "${d[@]}" "$ref...HEAD" -- \
           ':(icase,glob)**/.npmrc' ':(icase,glob)**/pnpm-workspace.yaml' ':(icase,glob)**/bunfig.toml' \
           ':(icase,glob)**/.pnpmfile.*' ':(icase,glob)**/.yarnrc' ':(icase,glob)**/.yarnrc.yml' \
-          ':(icase,glob)**/.yarn/**' &&
-        git -C "$worktree_path" diff --name-only --diff-filter=AD "$ref...HEAD" -- \
-          ':(icase)bun.lock' ':(icase)bun.lockb' ':(icase)pnpm-lock.yaml' ':(icase)package-lock.json'
+          ':(icase,glob)**/.yarn/**' ':(icase,glob)**/.env' ':(icase,glob)**/.env.*' &&
+        "${d[@]}" --diff-filter=ADT "$ref...HEAD" -- \
+          ':(icase)bun.lock' ':(icase)bun.lockb' ':(icase)pnpm-lock.yaml' ':(icase)package-lock.json' &&
+        { "${d[@]}" "$ref...HEAD" | LC_ALL=C grep '[^ -~]' || true }
       } 2>/dev/null) || changed="(could not compare with base commit $ref)"
-      [[ "$(git -C "$worktree_path" show "$ref:package.json" 2>/dev/null | jq -r '.packageManager // ""' 2>/dev/null)" \
-        == "$(jq -r '.packageManager // ""' "$worktree_path/package.json" 2>/dev/null)" ]] \
-        || changed+="${changed:+$'\n'}package.json (packageManager)"
+      # Fail closed: a package.json either side that jq cannot read counts as changed.
+      if [[ -f "$worktree_path/package.json" ]]; then
+        local pm_q='[.packageManager, .devEngines.packageManager]' pm_base pm_head
+        if ! pm_base=$(git -C "$worktree_path" show "$ref:package.json" 2>/dev/null | jq -ce "$pm_q" 2>/dev/null) \
+          || ! pm_head=$(jq -ce "$pm_q" "$worktree_path/package.json" 2>/dev/null) \
+          || [[ "$pm_base" != "$pm_head" ]]; then
+          changed+="${changed:+$'\n'}package.json (packageManager, or unreadable)"
+        fi
+      fi
     fi
     if [[ -n "$changed" ]]; then
       echo "Not installing: this PR changes package manager config:"

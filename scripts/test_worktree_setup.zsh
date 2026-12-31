@@ -64,6 +64,30 @@ touch "$T/wt/bun.lock"
 ci lockfile
 out=$(_worktree_setup "$T/wt") && fail lock-status
 [[ "$out" == *"bun.lock"* && "$out" != *"Installing packages"* ]] || fail config-lockfile
+git -C "$T/wt" rm -q bun.lock
+git -C "$T/wt" mv pnpm-lock.yaml bun.lock
+ci lockfile-rename
+out=$(_worktree_setup "$T/wt") && fail rename-status
+[[ "$out" == *"bun.lock"* && "$out" != *"Installing packages"* ]] || fail config-rename
+git -C "$T/wt" mv bun.lock pnpm-lock.yaml
+print x > "$T/wt/"$'bun.loc\u212a'
+ci unicode
+out=$(_worktree_setup "$T/wt") && fail unicode-status
+[[ "$out" != *"Installing packages"* ]] || fail config-unicode
+git -C "$T/wt" rm -q $'bun.loc\u212a'
+print 'A=1' > "$T/wt/.env.production"
+ci env
+out=$(_worktree_setup "$T/wt") && fail env-status
+[[ "$out" == *".env.production"* && "$out" != *"Installing packages"* ]] || fail config-env
+git -C "$T/wt" rm -q .env.production
+print 'not json' > "$T/wt/package.json"
+ci badjson
+out=$(_worktree_setup "$T/wt") && fail badjson-status
+[[ "$out" == *"unreadable"* && "$out" != *"Installing packages"* ]] || fail config-badjson
+git -C "$T/wt" checkout -q HEAD~1 -- package.json
+ci restore
+out=$(_worktree_setup "$T/wt") || fail clean-again-status
+[[ "$out" == *"pnpm install --ignore-scripts --ignore-pnpmfile"* ]] || fail clean-again
 
 # A marker with no base commit fails closed
 print nope > "$(git -C "$T/wt" rev-parse --absolute-git-dir)/ghsb-untrusted"
