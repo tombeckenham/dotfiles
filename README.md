@@ -468,7 +468,7 @@ OpenCode differs from the other two in `functions/_ghsb_common.zsh`: it starts w
 
 This repo is a Grok / Claude Code marketplace. The `ghsb` plugin exposes `/ghi`, `/ghb`, `/ghipr`, `/ghiprs`, `/ghis`, `/tri`, `/tris`, `/ghwtb`, and `/wtsetup` so an agent can call those functions (they live in `~/.zsh_functions` via `bootstrap.sh`; a non-interactive shell will not have them unless it uses the plugin runner). `/tri` and `/tris` read Trello with the Trello MCP, then the shell creates the worktree.
 
-A fork PR worktree (`ghipr`, `ghiprs`, `sriprs`, …) starts with nothing installed and no env files. The review agent checks the PR for install-time risk, then installs with `--ignore-scripts`, and asks you at the end of its summary whether to run the full setup. You run that with `wtsetup` in the worktree, or `/wtsetup` in the agent. The agent cannot start that skill itself.
+A fork PR worktree (`ghipr`, `ghiprs`, `sriprs`, …) starts with nothing installed and no env files. The review agent reviews by reading, runs nothing from the PR, and asks you at the end of its summary whether to run the full setup. You run that with `wtsetup` in the worktree, or `/wtsetup` in the agent. The agent cannot start that skill itself.
 
 ```sh
 # Grok
