@@ -1,6 +1,44 @@
-# Shared worktree setup helper — used by ghwt and wt
+# Detect package manager by lockfile and install at the worktree root.
+# Usage: _worktree_install <worktree_path> [install flags…]
+_worktree_install() {
+  local worktree_path="$1" pm=""
+  shift
+  [[ -f "$worktree_path/package.json" ]] || return 0
+  if [[ -f "$worktree_path/bun.lock" || -f "$worktree_path/bun.lockb" ]]; then
+    pm="bun"
+  elif [[ -f "$worktree_path/pnpm-lock.yaml" ]]; then
+    pm="pnpm"
+  elif [[ -f "$worktree_path/package-lock.json" ]]; then
+    pm="npm"
+  fi
+  # pnpm runs .pnpmfile.cjs on install even with --ignore-scripts.
+  [[ "$pm" == pnpm && " $* " == *" --ignore-scripts "* ]] && set -- "$@" --ignore-pnpmfile
+  if [[ -n "$pm" ]]; then
+    echo "Installing packages with $pm..."
+    (cd "$worktree_path" && "$pm" install "$@")
+  else
+    echo "No bun/pnpm/npm lockfile found; skipping install."
+  fi
+}
+
+# Full setup of the current worktree, including one marked untrusted. Only the
+# user runs this (shell, or the wtsetup skill); review prompts never offer it.
+wtsetup() { _worktree_setup "${1:-$PWD}" full; }
+
+# Shared worktree setup helper — used by ghwt and wt.
+# Usage: _worktree_setup <worktree_path> [full]
+# A fork PR worktree carries a ghsb-untrusted marker in its git dir (outside the
+# checkout, so PR content cannot remove it). There, without `full`, this only
+# installs packages with --ignore-scripts: no .cursor/worktrees.json commands,
+# no env files, no local.db.
 _worktree_setup() {
   local worktree_path="$1"
+  if [[ "${2:-}" != full && -e "$(git -C "$worktree_path" rev-parse --absolute-git-dir)/ghsb-untrusted" ]]; then
+    echo "Untrusted worktree (fork PR): install only, no lifecycle scripts, no repo setup commands, no env files."
+    echo "Full setup, once you trust the PR: wtsetup"
+    _worktree_install "$worktree_path" --ignore-scripts
+    return
+  fi
   local repo_root=$(dirname "$(git -C "$worktree_path" rev-parse --path-format=absolute --git-common-dir)")
   if [[ -f "$repo_root/.cursor/worktrees.json" ]]; then
     echo "Running worktree setup from .cursor/worktrees.json..."
@@ -54,22 +92,6 @@ _worktree_setup() {
       [[ $vs_count -gt 0 ]] && echo "Copied $vs_count .vscode file(s)"
     fi
 
-    # Detect package manager by lockfile and install at the worktree root.
-    if [[ -f "$worktree_path/package.json" ]]; then
-      local pm=""
-      if [[ -f "$worktree_path/bun.lock" || -f "$worktree_path/bun.lockb" ]]; then
-        pm="bun"
-      elif [[ -f "$worktree_path/pnpm-lock.yaml" ]]; then
-        pm="pnpm"
-      elif [[ -f "$worktree_path/package-lock.json" ]]; then
-        pm="npm"
-      fi
-      if [[ -n "$pm" ]]; then
-        echo "Installing packages with $pm..."
-        (cd "$worktree_path" && "$pm" install)
-      else
-        echo "No bun/pnpm/npm lockfile found; skipping install."
-      fi
-    fi
+    _worktree_install "$worktree_path"
   fi
 }
