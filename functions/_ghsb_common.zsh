@@ -1002,6 +1002,11 @@ _ghsb_checkout_issue() {
   GHSB_CHECKOUT[repo]="$issue_repo"
   GHSB_CHECKOUT[origin]="$origin_repo"
   GHSB_CHECKOUT[default_branch]="$default_branch"
+
+  # Take the issue, so ghis lists it and others see it is in hand. A refusal
+  # (no write access to the issue's repo) must not stop the checkout.
+  "$(_ghsb_forge)" issue edit "$issue_number" -R "$issue_repo" --add-assignee @me >/dev/null 2>&1 \
+    || echo "Could not assign issue #$issue_number to you. Continuing." >&2
   return 0
 }
 

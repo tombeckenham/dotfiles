@@ -1,7 +1,7 @@
 {
   "name": "ghsb",
-  "version": "1.1.0",
-  "description": "Herdr GitHub workflow: ghi (issue), ghb (branch, no issue), ghipr (one PR), ghiprs (assigned PRs).",
+  "version": "1.2.0",
+  "description": "Herdr GitHub workflow: ghi (issue), ghb (branch, no issue), ghipr (one PR), ghiprs (assigned PRs), ghreap (close merged worktrees), wtsetup (full setup of a fork PR worktree).",
   "author": {
     "name": "Tom Beckenham",
     "url": "https://github.com/tombeckenham"

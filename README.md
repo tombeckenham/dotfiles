@@ -55,7 +55,7 @@ Source: `functions/ghsb.zsh`, `functions/_ghsb_common.zsh`, `scripts/ghsb-record
 
 ### `ghi` — issue + worktree from the repo root in Herdr
 
-Same checkout as `ghsb` (issue → branch → Herdr worktree → setup). Run it from the repo root space (e.g. `openstory`). Creates a worktree grouped under that repo, switches you to it, and starts the agent there. Does not rename or `cd` the root space. Does not open Cursor.
+Same checkout as `ghsb` (issue → branch → Herdr worktree → setup). The checkout assigns the issue to you. Run it from the repo root space (e.g. `openstory`). Creates a worktree grouped under that repo, switches you to it, and starts the agent there. Does not rename or `cd` the root space. Does not open Cursor.
 
 ```sh
 # Inside Herdr, from the repo root space:

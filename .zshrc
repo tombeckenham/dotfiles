@@ -88,3 +88,4 @@ esac
 # TanStack Source CLI (src). Keep this exact line: the src installer looks for
 # it and appends a copy when it is missing.
 export PATH="$HOME/.source/bin:$PATH"
+if [ -f "$HOME/.source/completions/_src" ] && (( $+functions[compdef] )); then source "$HOME/.source/completions/_src"; fi
