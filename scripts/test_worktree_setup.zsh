@@ -76,10 +76,11 @@ out=$(_worktree_setup "$T/wt") && fail unicode-status
 [[ "$out" != *"Installing packages"* ]] || fail config-unicode
 git -C "$T/wt" rm -q $'bun.loc\u212a'
 print 'A=1' > "$T/wt/.env.production"
+print 'A=1' > "$T/wt/.corepack.env"
 ci env
 out=$(_worktree_setup "$T/wt") && fail env-status
-[[ "$out" == *".env.production"* && "$out" != *"Installing packages"* ]] || fail config-env
-git -C "$T/wt" rm -q .env.production
+[[ "$out" == *".env.production"* && "$out" == *".corepack.env"* && "$out" != *"Installing packages"* ]] || fail config-env
+git -C "$T/wt" rm -q .env.production .corepack.env
 print 'not json' > "$T/wt/package.json"
 ci badjson
 out=$(_worktree_setup "$T/wt") && fail badjson-status

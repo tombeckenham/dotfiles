@@ -51,7 +51,7 @@ _worktree_setup() {
         "${d[@]}" "$ref...HEAD" -- \
           ':(icase,glob)**/.npmrc' ':(icase,glob)**/pnpm-workspace.yaml' ':(icase,glob)**/bunfig.toml' \
           ':(icase,glob)**/.pnpmfile.*' ':(icase,glob)**/.yarnrc' ':(icase,glob)**/.yarnrc.yml' \
-          ':(icase,glob)**/.yarn/**' ':(icase,glob)**/.env' ':(icase,glob)**/.env.*' &&
+          ':(icase,glob)**/.yarn/**' ':(icase,glob)**/.env' ':(icase,glob)**/.env.*' ':(icase,glob)**/*.env' &&
         "${d[@]}" --diff-filter=ADT "$ref...HEAD" -- \
           ':(icase)bun.lock' ':(icase)bun.lockb' ':(icase)pnpm-lock.yaml' ':(icase)package-lock.json' &&
         { "${d[@]}" "$ref...HEAD" | LC_ALL=C grep '[^ -~]' || true }
