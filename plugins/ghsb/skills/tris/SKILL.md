@@ -1,7 +1,7 @@
 ---
 name: tris
 description: Start an implement agent for open Trello cards assigned to the user on the configured inbox list, whose Herdr workspace is not already open. Starts the lowest card numbers first, five by default. Use when the user runs /tris or /tri cards, or says "start my Trello cards", "cards assigned to me".
-compatibility: Requires Herdr pane (HERDR_PANE_ID), the Trello MCP, gh, git, jq, and ~/.zsh_functions from tombeckenham/dotfiles.
+compatibility: Requires a Herdr pane (HERDR_PANE_ID) or the Herdr app (herdr-app), the Trello MCP, gh, git, jq, and ~/.zsh_functions from tombeckenham/dotfiles.
 ---
 
 # tris
@@ -10,7 +10,7 @@ You list the cards with the Trello MCP. The shell decides which ones to start an
 
 ## Invoke
 
-If `HERDR_PANE_ID` is unset, stop and tell the user to run this from a Herdr pane (repo root of the repo to work in).
+If `HERDR_PANE_ID` is unset and `herdr-app ls` fails, stop and tell the user to open the Herdr app or run this from a Herdr pane (repo root of the repo to work in).
 
 If the Trello MCP is not signed in, stop. In Grok the user runs `/mcps`, selects `trello`, and presses `i`.
 

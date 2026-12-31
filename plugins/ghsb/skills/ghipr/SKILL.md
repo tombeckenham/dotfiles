@@ -1,7 +1,7 @@
 ---
 name: ghipr
 description: Review one GitHub PR in Herdr, or one TanStack Source PR with sripr (worktree, herdr-reviewr, review agent). Use when the user wants to review a PR, run /ghipr, or says "ghipr 123", "review PR N", "ghi review".
-compatibility: Requires Herdr pane (HERDR_PANE_ID), gh (src on TanStack Source), git, and ~/.zsh_functions from tombeckenham/dotfiles.
+compatibility: Requires a Herdr pane (HERDR_PANE_ID) or the Herdr app (herdr-app), gh (src on TanStack Source), git, and ~/.zsh_functions from tombeckenham/dotfiles.
 ---
 
 # ghipr
@@ -15,7 +15,7 @@ RUN="${CLAUDE_PLUGIN_ROOT:-$HOME/code/dotfiles/plugins/ghsb}/scripts/run"
 zsh "$RUN" ghipr [flags] <pr-number>
 ```
 
-If `HERDR_PANE_ID` is unset, stop and tell the user to run this from a Herdr pane (repo root space).
+If `HERDR_PANE_ID` is unset and `herdr-app ls` fails, stop and tell the user to open the Herdr app or run this from a Herdr pane (repo root space).
 
 Need the PR number. If missing, `gh pr list` and ask, or use `ghiprs` when they want every assigned PR.
 

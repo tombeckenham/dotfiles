@@ -1,7 +1,7 @@
 ---
 name: ghiprs
 description: Review open GitHub PRs (or TanStack Source PRs, with sriprs) assigned to the user whose Herdr workspace is not already open. Starts the lowest PR numbers first, five by default. Pass --all to include PRs not assigned to the user. Reopens the worktree if it is on disk, otherwise creates one, and starts a separate review agent per PR without leaving this pane. Use when the user runs /ghiprs, or says "review all my PRs", "ghipr everything assigned to me", "start reviews for assigned PRs", "parallel PR review", "ghiprs --all".
-compatibility: Requires Herdr pane (HERDR_PANE_ID), gh (src on TanStack Source), git, and ~/.zsh_functions from tombeckenham/dotfiles.
+compatibility: Requires a Herdr pane (HERDR_PANE_ID) or the Herdr app (herdr-app), gh (src on TanStack Source), git, and ~/.zsh_functions from tombeckenham/dotfiles.
 ---
 
 # ghiprs
@@ -10,7 +10,7 @@ Fan-out of `ghipr --no-focus` for this repo.
 
 ## Invoke
 
-If `HERDR_PANE_ID` is unset, stop and tell the user to run this from a Herdr pane (repo root of the repo to review).
+If `HERDR_PANE_ID` is unset and `herdr-app ls` fails, stop and tell the user to open the Herdr app or run this from a Herdr pane (repo root of the repo to review).
 
 ```bash
 RUN="${CLAUDE_PLUGIN_ROOT:-$HOME/code/dotfiles/plugins/ghsb}/scripts/run"

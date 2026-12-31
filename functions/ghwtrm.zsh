@@ -71,7 +71,7 @@ ghwtrm() {
     cd "$repo_root"
   fi
 
-  if [[ -n "$ws" && "$ws" != "null" ]]; then
+  if [[ -n "$ws" && "$ws" != "null" ]] && ! _ghsb_in_app; then
     herdr worktree remove --workspace "$ws" --force 2>&1 || {
       echo "Failed to remove Herdr worktree $ws"
       return 1
@@ -85,4 +85,8 @@ ghwtrm() {
   fi
 
   echo "Removed worktree: $wt_path"
+  # Last: this ends the space's terminals, maybe the one running this.
+  if _ghsb_in_app && [[ -n "$ws" && "$ws" != "null" ]]; then
+    _ghsb_app_do space.close "$(jq -nc --arg id "$ws" '{id: $id, confirmed: true}')" >/dev/null
+  fi
 }

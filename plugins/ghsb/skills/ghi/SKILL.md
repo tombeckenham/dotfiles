@@ -1,7 +1,7 @@
 ---
 name: ghi
 description: Start GitHub issue work in Herdr, or TanStack Source issue work with sri (create or reuse issue, branch, worktree, agent). Use when the user wants to start an issue, run /ghi, or says "ghi this", "work on issue N", "create an issue and start an agent".
-compatibility: Requires Herdr pane (HERDR_PANE_ID), gh (src on TanStack Source), git, and ~/.zsh_functions from tombeckenham/dotfiles.
+compatibility: Requires a Herdr pane (HERDR_PANE_ID) or the Herdr app (herdr-app), gh (src on TanStack Source), git, and ~/.zsh_functions from tombeckenham/dotfiles.
 ---
 
 # ghi
@@ -16,7 +16,7 @@ Never start the implement agent on an empty or stub issue. The worktree may exis
 RUN="${CLAUDE_PLUGIN_ROOT:-$HOME/code/dotfiles/plugins/ghsb}/scripts/run"
 ```
 
-If `HERDR_PANE_ID` is unset, stop and tell the user to run this from a Herdr pane (repo root space).
+If `HERDR_PANE_ID` is unset and `herdr-app ls` fails, stop and tell the user to open the Herdr app or run this from a Herdr pane (repo root space).
 
 ## New issue
 

@@ -8,7 +8,7 @@ compatibility: Requires git, gh, and ~/.zsh_functions from tombeckenham/dotfiles
 
 Cursor/tmux sibling of `ghb`. No GitHub issue.
 
-If `HERDR_PANE_ID` is set, run `ghb` instead (see the ghb skill). Do not invent a parallel git/gh flow.
+If `HERDR_PANE_ID` or `HC_TERMINAL_ID` is set, run `ghb` instead (see the ghb skill). Do not invent a parallel git/gh flow.
 
 ## Invoke
 

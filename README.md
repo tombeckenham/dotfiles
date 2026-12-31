@@ -77,13 +77,15 @@ ghi branch "Add dark mode"  # same as ghb (no GitHub issue)
 
 What it does:
 
-1. Requires `HERDR_PANE_ID` — run it from inside Herdr (the repo root space is the usual place).
+1. Requires a Herdr pane (`HERDR_PANE_ID`, usually the repo root space) or the Herdr app.
 2. Creates or reuses the issue, branch, and Herdr worktree at `~/.herdr/worktrees/{repo}/{branch-slug}` (grouped under the repo in the sidebar).
 3. Runs `_worktree_setup`, labels the worktree `{N}-{slug}`, and focuses that space. The space you ran it from stays as-is.
 4. Starts grok/claude/opencode in the worktree pane once that shell is idle.
 5. Writes a `ghsb` session. Default agent wrap-up is push + PR only.
 
-Source: `functions/ghi.zsh`.
+Herdr TUI or Herdr app: the terminal you run it from decides. A TUI pane uses the TUI. An app terminal, or any other terminal while the app's window is open, uses the app: the agent starts in a new space for the worktree, or in a new tab if that space is already open. If an agent is live there, it gets the prompt. The app has its own Changes panel, so reviewr is not opened. The same goes for `ghb`, `ghipr`, `ghiprs`, `ghis`, `sri` and `tri`. `ghsb`, `ghwtv`, `hsplt` and `ghreap` drive the TUI only.
+
+Source: `functions/ghi.zsh`. Check: `scripts/test_herdr_app.zsh`.
 
 ### `ghb` / `ghib` / `ghi branch` — branch + worktree from the repo root in Herdr (no issue)
 
@@ -113,7 +115,7 @@ ghipr --no-focus 42      # start the review without switching this pane
 
 What it does:
 
-1. Requires `HERDR_PANE_ID` — run it from inside Herdr.
+1. Requires a Herdr pane (`HERDR_PANE_ID`) or the Herdr app.
 2. Checks out the PR into a Herdr worktree at `~/.herdr/worktrees/{repo}/{branch-slug}` (same as `ghsbpr` / `ghwtpr`), including fork PRs via `gh pr checkout`.
 3. If the PR is behind its base or GitHub reports conflicts, merges (then rebases if the merge conflicts) the base branch into the worktree for review. Local only — does not push. Real conflicts abort and the review runs against the PR as authored.
 4. Ranks changed files, writes a review session, focuses the PR worktree space (repo root stays as-is), and opens herdr-reviewr in a right split.
