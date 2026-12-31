@@ -26,7 +26,7 @@ out=$(_worktree_setup "$T/wt")
 rm "$T/wt/.env.local"
 
 # Marked untrusted: install without scripts, no env copy, no repo commands
-print main > "$(git -C "$T/wt" rev-parse --absolute-git-dir)/ghsb-untrusted"
+git -C "$T/repo" rev-parse main > "$(git -C "$T/wt" rev-parse --absolute-git-dir)/ghsb-untrusted"
 mkdir .cursor
 print '{"setup-worktree":["touch RAN"]}' > .cursor/worktrees.json
 out=$(_worktree_setup "$T/wt")
@@ -54,8 +54,18 @@ print '{"packageManager":"pnpm@1.0.0"}' > "$T/wt/package.json"
 ci pm
 out=$(_worktree_setup "$T/wt") && fail pm-status
 [[ "$out" == *"packageManager"* && "$out" != *"pnpm install"* ]] || fail config-pm
+git -C "$T/wt" checkout -q HEAD~1 -- package.json
+print x > "$T/wt/.PNPMFILE.mjs"
+ci pnpmfile-case
+out=$(_worktree_setup "$T/wt") && fail case-status
+[[ "$out" == *".PNPMFILE.mjs"* && "$out" != *"pnpm install"* ]] || fail config-case
+git -C "$T/wt" rm -q .PNPMFILE.mjs
+touch "$T/wt/bun.lock"
+ci lockfile
+out=$(_worktree_setup "$T/wt") && fail lock-status
+[[ "$out" == *"bun.lock"* && "$out" != *"Installing packages"* ]] || fail config-lockfile
 
-# Unknown base branch fails closed
+# A marker with no base commit fails closed
 print nope > "$(git -C "$T/wt" rev-parse --absolute-git-dir)/ghsb-untrusted"
 out=$(_worktree_setup "$T/wt") && fail nobase-status
 [[ "$out" != *"pnpm install"* ]] || fail nobase
