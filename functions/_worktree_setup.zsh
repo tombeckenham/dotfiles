@@ -1,6 +1,18 @@
-# Shared worktree setup helper — used by ghwt and wt
+# Full setup of the current worktree, including one marked untrusted. Only the
+# user runs this (shell, or the wtsetup skill); review prompts never offer it.
+wtsetup() { _worktree_setup "${1:-$PWD}" full; }
+
+# Shared worktree setup helper — used by ghwt and wt.
+# Usage: _worktree_setup <worktree_path> [full]
+# A fork PR worktree carries a ghsb-untrusted marker in its git dir (outside the
+# checkout, so PR content cannot remove it). There, without `full`, this does
+# nothing: no install, no .cursor/worktrees.json commands, no env files.
 _worktree_setup() {
   local worktree_path="$1"
+  if [[ "${2:-}" != full && -e "$(git -C "$worktree_path" rev-parse --absolute-git-dir)/ghsb-untrusted" ]]; then
+    echo "Untrusted worktree (fork PR): nothing installed, no env files. Full setup, once you trust the PR: wtsetup"
+    return 1
+  fi
   local repo_root=$(dirname "$(git -C "$worktree_path" rev-parse --path-format=absolute --git-common-dir)")
   if [[ -f "$repo_root/.cursor/worktrees.json" ]]; then
     echo "Running worktree setup from .cursor/worktrees.json..."
