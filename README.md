@@ -83,7 +83,7 @@ What it does:
 4. Starts grok/claude/opencode in the worktree pane once that shell is idle.
 5. Writes a `ghsb` session. Default agent wrap-up is push + PR only.
 
-Herdr TUI or Herdr app: the terminal you run it from decides. A TUI pane uses the TUI. An app terminal, or any other terminal while the app's window is open, uses the app: the agent starts in a new space for the worktree, or in a new tab if that space is already open. If an agent is live there, it gets the prompt. The app has its own Changes panel, so reviewr is not opened. The same goes for `ghb`, `ghipr`, `ghiprs`, `ghis`, `sri` and `tri`. `ghsb`, `ghwtv`, `hsplt` and `ghreap` drive the TUI only.
+Herdr TUI or Herdr app: the terminal you run it from decides. A TUI pane uses the TUI. An app terminal, or any other terminal while the app's window is open, uses the app: the agent starts in a new space for the worktree, or in a new tab if that space is already open. If an agent is live there, it gets the prompt. The app has its own Changes panel (uncommitted work only), so reviewr is not opened; `ghipr` and `sripr` open Annotator there instead. The same goes for `ghb`, `ghipr`, `ghiprs`, `ghis`, `sri` and `tri`. `ghsb`, `ghwtv`, `hsplt` and `ghreap` drive the TUI only.
 
 Source: `functions/ghi.zsh`. Check: `scripts/test_herdr_app.zsh`.
 
@@ -118,8 +118,17 @@ What it does:
 1. Requires a Herdr pane (`HERDR_PANE_ID`) or the Herdr app.
 2. Checks out the PR into a Herdr worktree at `~/.herdr/worktrees/{repo}/{branch-slug}` (same as `ghsbpr` / `ghwtpr`), including fork PRs via `gh pr checkout`.
 3. If the PR is behind its base or GitHub reports conflicts, merges (then rebases if the merge conflicts) the base branch into the worktree for review. Local only — does not push. Real conflicts abort and the review runs against the PR as authored.
-4. Ranks changed files, writes a review session, focuses the PR worktree space (repo root stays as-is), and opens herdr-reviewr in a right split.
+4. Ranks changed files, writes a review session, focuses the PR worktree space (repo root stays as-is), and opens herdr-reviewr in a right split. In the Herdr app it opens [Annotator](https://github.com/jakub-tucek/herdr-annotator) there instead, on the whole PR diff against its base.
 5. Starts grok/claude/opencode with `/review-pr` (or `/pr-review-toolkit:review-pr`) plus a parallel `/ponytail-review` in the worktree pane once the shell is idle. After both finish, the agent runs `/pr-summarise <pr>` and prints that table last.
+
+Annotator is a Herdr app mod, installed by hand. It needs Rust. Keep the clone, since its updater builds from it:
+
+```sh
+git clone https://github.com/jakub-tucek/herdr-annotator.git ~/code/herdr-annotator
+python3 ~/code/herdr-annotator/scripts/install.py
+```
+
+Click a line to comment, then **Review & send…** sends every comment to the agent in that tab. Its GitHub tab does not cover TanStack Source PRs.
 
 Source: `functions/ghipr.zsh`.
 

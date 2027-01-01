@@ -65,6 +65,27 @@ _ghsb_launch_in_current_space l "$repo/wt" grok hello s >/dev/null || fail tab
 [[ "$(<$calls)" == "tab.new "*'"space":"sp1"'* ]] || fail tab-new
 [[ "$(_ghsb_session_get s herdr_workspace)" == sp1 ]] || fail session
 
+# Annotator: a right split beside the agent on the PR's base, once per tab
+export HERDR_APP_HOME=$GHSB_HOME/app
+_ghsb_launch_in_current_space l "$repo/wt" claude hello s >/dev/null
+SPACES=$(jq -c '.spaces[0].tabs = [{id:"tb0",terminals:[{terminal:"t1",pane:"p1"}]},{id:"tb1",terminals:[{terminal:"t9",pane:"p9"}]}]' <<< "$SPACES")
+DOC='{"result":{"value":{"spaces":[{"tabs":[{"id":"tb0","root":{"children":[{"content":{"mod":"annotator"}}]}},{"id":"tb1","root":{"content":{"terminal":"t9"}}}]}]}}}'
+hc() { [[ "$1" == connect ]] && { cat >/dev/null; print -r -- "$DOC" } }
+GHSB_CHECKOUT[diff_base]=origin/dev
+: > "$calls"
+_ghsb_app_open_annotator "$repo/wt" true 2>/dev/null; [[ ! -s "$calls" ]] || fail annotator-missing
+mkdir -p "$HERDR_APP_HOME/mods/annotator"; touch "$HERDR_APP_HOME/mods/annotator/mod.json"
+_ghsb_app_open_annotator "$repo/wt" true || fail annotator
+[[ "$(sed -n 2p "$calls")" == 'pane.focus {"terminal":"t9"}' ]] || fail annotator-focus
+jq -e --arg f "$repo/wt" '.pane == "p9" and .mod == "annotator" and .props.tab == "tb1" and .props.space == "sp1"
+  and .props.scope == {repo:$f,machine:null,comparison:{mode:"branch",base:"origin/dev"}}
+  and .props.base_explicit' <<< "${$(sed -n 1p "$calls")#pane.split }" >/dev/null || fail annotator-args
+: > "$calls"
+_ghsb_app_open_annotator "$repo/wt" false; [[ "$(wc -l < "$calls")" -eq 1 ]] || fail annotator-no-focus
+DOC=${DOC/'"terminal":"t9"'/'"mod":"annotator"'}
+: > "$calls"
+_ghsb_app_open_annotator "$repo/wt" true; [[ ! -s "$calls" ]] || fail annotator-twice
+
 # A branch with no worktree gets one
 git -C "$repo" branch 43-bar
 _worktree_setup() { : }
