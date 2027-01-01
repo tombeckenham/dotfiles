@@ -116,6 +116,7 @@ ghipr() {
     fi
     _ghsb_open_reviewr "${GHSB_CHECKOUT[herdr_pane]:-}" "$worktree_path" \
       "${GHSB_CHECKOUT[herdr_workspace]:-}"
+    $no_focus || _ghsb_app_open_annotator "$worktree_path" true
     echo "No agent (--no-agent)."
     return 0
   fi
@@ -125,7 +126,10 @@ ghipr() {
   review_prompt+=$'\n\n'"$(_ghsb_pr_summarise_cmd "$ai_tool" "$pr_number")"
   local -a launch_flags=(--review)
   $no_focus && launch_flags+=(--no-focus)
-  _ghsb_launch_in_current_space "ghi-review-${pr_number}" "$worktree_path" "$ai_tool" "$review_prompt" "$session_id" "${launch_flags[@]}"
+  _ghsb_launch_in_current_space "ghi-review-${pr_number}" "$worktree_path" "$ai_tool" "$review_prompt" "$session_id" "${launch_flags[@]}" || return 1
+  local focus=true
+  $no_focus && focus=false
+  _ghsb_app_open_annotator "$worktree_path" "$focus"
 }
 
 _ghipr_help() {

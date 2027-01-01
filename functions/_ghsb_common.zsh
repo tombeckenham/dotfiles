@@ -317,7 +317,8 @@ _ghsb_app_agent_argv() {
 }
 
 # Open <worktree> as a space, or add a tab to the space it already has.
-# argv JSON may be "null" for a plain shell. Sets GHSB_CHECKOUT[herdr_workspace].
+# argv JSON may be "null" for a plain shell. Sets GHSB_CHECKOUT[herdr_workspace]
+# and [app_terminal].
 # Usage: _ghsb_app_open <label> <worktree> <argv json> <focus true|false>
 _ghsb_app_open() {
   # :A since git lists real paths, and spaces are matched to checkouts by path
@@ -330,8 +331,9 @@ _ghsb_app_open() {
     + (if $ws == "" then {name: $name} else {space: $ws, name: "agent"} end)
     + (if $argv == null then {} else {argv: $argv} end)')
   out=$(_ghsb_app_do "$cmd" "$args") || return 1
-  [[ -n "$ws" ]] && return 0
   term=$(printf '%s\n' "$out" | jq -r '.terminal // empty')
+  GHSB_CHECKOUT[app_terminal]="$term"
+  [[ -n "$ws" ]] && return 0
   GHSB_CHECKOUT[herdr_workspace]=$(herdr-app ls | jq -r --arg t "$term" '
     [.spaces[] | select(any(.tabs[].terminals[]; .terminal == $t)) | .id][0] // empty')
 }
@@ -350,6 +352,7 @@ _ghsb_app_launch() {
   if [[ -n "$agent" ]]; then
     echo "Space already has agent $agent; sending the prompt there."
     hc send "$agent" "$prompt" >/dev/null || return 1
+    GHSB_CHECKOUT[app_terminal]="$agent"
     $focus && _ghsb_app_do agent.focus "$(jq -nc --arg t "$agent" '{terminal: $t}')" >/dev/null
   else
     [[ "$ai_tool" == claude ]] && _ghsb_claude_trust_worktree "$worktree"
@@ -357,6 +360,38 @@ _ghsb_app_launch() {
     echo "Started ${ai_tool} in space ${label}."
   fi
   _ghsb_session_set "$session_id" "herdr_workspace" "${GHSB_CHECKOUT[herdr_workspace]:-}"
+}
+
+# Open the Annotator mod right of the checkout's terminal, on the whole PR diff.
+# The app's own Changes panel shows uncommitted work only. No-op outside the
+# app or when that tab already has one. Never fails the caller.
+# Usage: _ghsb_app_open_annotator <worktree> <focus true|false>
+_ghsb_app_open_annotator() {
+  local worktree="${1:A}" focus="$2" at tab
+  _ghsb_in_app || return 0
+  [[ -f "${HERDR_APP_HOME:-$HOME/.config/herdr-app}/mods/annotator/mod.json" ]] || {
+    echo "Annotator not installed; no PR diff pane. See the ghipr section of the dotfiles README." >&2
+    return 0
+  }
+  at=$(herdr-app ls | jq -c --arg ws "${GHSB_CHECKOUT[herdr_workspace]:-}" --arg t "${GHSB_CHECKOUT[app_terminal]:-}" '
+    [.spaces[] | select(.id == $ws) | .id as $s | .tabs[] | .id as $tab | .terminals[]
+     | select(.pane != null and ($t == "" or .terminal == $t))
+     | {space: $s, tab: $tab, pane, terminal}][0] // empty')
+  [[ -n "$at" ]] || return 0
+  # herdr-app ls leaves out mod panes; the app's saved layout has them.
+  tab=$(jq -r .tab <<< "$at")
+  if print '{"jsonrpc":"2.0","id":1,"method":"doc.get","params":{"name":"herdr-app"}}' | hc connect 2>/dev/null \
+    | jq -e --arg tab "$tab" 'any(.result.value.spaces[]?.tabs[]? | select(.id == $tab) | .. | objects; .mod? == "annotator")' >/dev/null; then
+    return 0
+  fi
+  _ghsb_app_do pane.split "$(jq -c --arg repo "$worktree" --arg base "${GHSB_CHECKOUT[diff_base]:-}" '
+    {direction: "right", pane, mod: "annotator", props: {
+      space, tab, base_explicit: ($base != ""),
+      scope: {repo: $repo, machine: null, comparison: {mode: "branch", base: (if $base == "" then null else $base end)}}
+    }}' <<< "$at")" >/dev/null || return 0
+  # The split takes the focus; give it back to the agent.
+  $focus && _ghsb_app_do pane.focus "$(jq -c '{terminal}' <<< "$at")" >/dev/null
+  return 0
 }
 
 _ghsb_herdr_wt_parse() {
@@ -1564,11 +1599,21 @@ _ghsb_checkout_pr() {
     _ghsb_pr_refresh_head "$worktree_path" "$pr_number" "$head_oid" "${checkout_args[@]}"
   fi
 
-  local base_fetch_source="origin" behind="?" ahead="?"
+  local base_fetch_source="origin" behind="?" ahead="?" base_oid=""
   [[ "$is_fork" == "true" ]] && base_fetch_source="https://github.com/${upstream_repo}.git"
   if git -C "$worktree_path" fetch "$base_fetch_source" "$base_ref" 2>/dev/null; then
     behind=$(git -C "$worktree_path" rev-list --count HEAD..FETCH_HEAD 2>/dev/null)
     ahead=$(git -C "$worktree_path" rev-list --count FETCH_HEAD..HEAD 2>/dev/null)
+    base_oid=$(git -C "$worktree_path" rev-parse --verify -q FETCH_HEAD)
+  fi
+  # Base for the diff pane. A fork's origin/<base> can lag upstream, so use the
+  # fetched commit unless origin/<base> is that commit.
+  local origin_oid
+  origin_oid=$(git -C "$worktree_path" rev-parse --verify -q "refs/remotes/origin/$base_ref")
+  if [[ -n "$origin_oid" && "${base_oid:-$origin_oid}" == "$origin_oid" ]]; then
+    GHSB_CHECKOUT[diff_base]="origin/$base_ref"
+  else
+    GHSB_CHECKOUT[diff_base]="$base_oid"
   fi
   echo "PR is ${behind} commit(s) behind ${base_ref}, ${ahead} ahead (mergeable: ${mergeable})"
 

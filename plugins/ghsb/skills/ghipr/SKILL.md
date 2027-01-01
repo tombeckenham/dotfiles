@@ -1,6 +1,6 @@
 ---
 name: ghipr
-description: Review one GitHub PR in Herdr, or one TanStack Source PR with sripr (worktree, herdr-reviewr, review agent). Use when the user wants to review a PR, run /ghipr, or says "ghipr 123", "review PR N", "ghi review".
+description: Review one GitHub PR in Herdr, or one TanStack Source PR with sripr (worktree, herdr-reviewr or Annotator in the Herdr app, review agent). Use when the user wants to review a PR, run /ghipr, or says "ghipr 123", "review PR N", "ghi review".
 compatibility: Requires a Herdr pane (HERDR_PANE_ID) or the Herdr app (herdr-app), gh (src on TanStack Source), git, and ~/.zsh_functions from tombeckenham/dotfiles.
 ---
 
